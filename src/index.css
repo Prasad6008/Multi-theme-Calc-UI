@@ -1,235 +1,462 @@
-body
-{
+
+/* ==========================================
+   GLOBAL RESET
+========================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    width: 100%;
+    min-height: 100%;
     margin: 0;
-    height: 100vh;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100svh;
+
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color:hsl(222, 26%, 31%) ;
-    font-family: Regular;
+
+    background-color: hsl(222, 26%, 31%);
+    font-family: Regular, sans-serif;
+
+    overflow-x: hidden;
 }
 
 @font-face {
     font-family: Regular;
-    src: url('LeagueSpartan-Regular.ttf');
+    src: url("./LeagueSpartan-Regular.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
 }
 
-.container
-{
-    width: 500px;
+/* ==========================================
+   MAIN CALCULATOR
+========================================== */
+
+.calculator {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 24px 16px;
+
+    transition: background-color 0.3s ease;
+}
+
+.container {
+    width: 100%;
+    max-width: 535px;
+
     display: flex;
     flex-direction: column;
+
+    margin: 0 auto;
 }
 
+/* ==========================================
+   HEADER
+========================================== */
 
-.header
-{
+.header {
     flex: 1;
+
     display: flex;
     justify-content: space-between;
     align-items: center;
+
     margin: 10px;
     padding-bottom: 10px;
 }
 
-.title 
-{
+.title {
     color: white;
     font-weight: 700;
     font-size: 35px;
 }
 
+/* ==========================================
+   DISPLAY
+========================================== */
 
-.input_div
-{
+.input_div {
     flex: 2;
+
+    min-width: 0;
+    min-height: 108px;
+
     margin: 10px;
+
     border-radius: 10px;
     border: none;
+
+    overflow: hidden;
 }
 
-.input_div input 
-{
+.input_div input {
     width: 100%;
     height: 100%;
+    min-height: 108px;
+
     box-sizing: border-box;
+
     font-size: 50px;
-    padding:25px 25px;
+    padding: 25px;
+
     font-weight: bolder;
     text-align: right;
+
     border-radius: 10px;
     outline: none !important;
     border: none !important;
-    background-color:hsl(224, 36%, 15%) ;
+
+    background-color: hsl(224, 36%, 15%);
     color: white;
-    font-family: Regular;
+
+    font-family: Regular, sans-serif;
 }
 
-.buttons_div
-{
+/* ==========================================
+   BUTTON PANEL
+========================================== */
+
+.buttons_div {
     flex: 5;
+
     margin: 10px;
+
     display: grid;
-    grid-template-columns: repeat(4,1fr);
-    grid-template-rows: repeat(5,1fr);
+
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(58px, 1fr));
+
     gap: 20px;
     padding: 20px;
+
     background-color: hsl(223, 31%, 20%);
     border-radius: 10px;
 }
 
-.buttons_div div
-{
+.buttons_div div {
+    min-width: 0;
+    min-height: 0;
+
     display: flex;
     justify-content: center;
     align-items: center;
-    border: none !important;
 
+    border: none !important;
 }
 
-.buttons_div div button 
-{
-    font-family: Regular;
-    padding:10px ;
+.buttons_div div button {
+    width: 100%;
+    height: 100%;
+
+    font-family: Regular, sans-serif;
+
+    padding: 10px;
+
     border-radius: 10px;
+
     font-size: 35px;
     font-weight: 700;
+
     border: none !important;
+
     color: hsl(221, 14%, 31%);
     background-color: hsl(30, 25%, 89%);
-    box-shadow: inset 0px -4px 1px rgba(0, 0, 0, 0.3); /* cleaner bottom inner shadow */
+
+    box-shadow: inset 0px -4px 1px rgba(0, 0, 0, 0.3);
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        transform 0.1s ease;
 }
 
-.buttons_div div button:hover
-{
-    background-color:white;
+.buttons_div div button:hover {
+    background-color: white;
 }
 
+.buttons_div div button:active {
+    transform: translateY(2px);
+}
 
-.reset
-{
+/* ==========================================
+   RESET & EQUAL BUTTONS
+========================================== */
+
+.reset {
     grid-column-start: 1;
     grid-column-end: 3;
 }
 
-.buttons_div div .del 
-{
-    background-color: hsl(225, 21%, 49%);
-    color: white;
-    font-size: 25px;
-}
-
-.buttons_div div .del:hover , .buttons_div div #reset:hover 
-{
-    background-color:hsl(225, 44%, 73%) ;
-}
-
-.buttons_div div #reset
-{
-    background-color: hsl(225, 21%, 49%);
-    color: white;
-    font-size: 25px;
-}
-
-.buttons_div div #equal
-{
-    background-color: hsl(6, 63%, 50%);
-    color: white;
-}
-
-.buttons_div div #equal:hover
-{
-    background-color: hsl(6, 65%, 66%);
-    color: white;
-}
-
-.title2
-{
-    display: flex;
-    align-items: center;
-}
-
-
-.equal
-{
+.equal {
     grid-column-start: 3;
     grid-column-end: 5;
 }
 
-/* Three Way Toggle Buton */
+.buttons_div div .del {
+    background-color: hsl(225, 21%, 49%);
+    color: white;
+    font-size: 25px;
+}
 
-.theme-switch-container
-{
+.buttons_div div .del:hover,
+.buttons_div div #reset:hover {
+    background-color: hsl(225, 44%, 73%);
+}
+
+.buttons_div div #reset {
+    background-color: hsl(225, 21%, 49%);
+    color: white;
+    font-size: 25px;
+}
+
+.buttons_div div #equal {
+    background-color: hsl(6, 63%, 50%);
+    color: white;
+}
+
+.buttons_div div #equal:hover {
+    background-color: hsl(6, 65%, 66%);
+    color: white;
+}
+
+/* ==========================================
+   THREE-WAY THEME SWITCH
+========================================== */
+
+.title2 {
     display: flex;
-    align-items:flex-end;
+    align-items: center;
+}
+
+.theme-switch-container {
+    display: flex;
+    align-items: flex-end;
     gap: 1rem;
 }
 
-.switch 
-{
+.switch {
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
-.label 
-{
+.label {
     text-transform: uppercase;
     color: white;
+
     margin-bottom: 3px;
+
     font-size: 14px;
     font-weight: 600;
 }
 
-.numbers 
-{
+.numbers {
     display: flex;
     justify-content: space-between;
-    
+
     width: 60px;
+
     margin-bottom: 5px;
+
     color: white;
     font-size: 15px;
     font-weight: 600;
 }
 
-.toggle-track 
-{
+.toggle-track {
     width: 75px;
     height: 24px;
+
     background-color: hsl(223, 31%, 20%);
+
     border-radius: 12px;
+
     position: relative;
+
     cursor: pointer;
+
     border: none !important;
 }
 
-.toggle-circle 
-{
+.toggle-circle {
     width: 15px;
     height: 15px;
+
     background-color: hsl(6, 63%, 50%);
+
     border-radius: 50%;
+
     position: absolute;
     top: 4px;
-    transition: left 0.3s;
-    border: none !important;
-    margin-left: 3px;
-  }
 
-.buttons_div button
-{
-    width: 100%;
-    height: 100%;
+    transition: left 0.3s ease;
+
+    border: none !important;
+
+    margin-left: 3px;
 }
 
+/* ==========================================
+   TABLET RESPONSIVENESS
+========================================== */
 
-@media  (max-width:740px)
-{
-    .container
-    {
-        width: 90vw;
-        height: 80vh;
+@media screen and (max-width: 740px) {
+
+    .calculator {
+        padding: 24px;
     }
-    
+
+    .container {
+        width: 100%;
+        max-width: 535px;
+    }
+
+    .buttons_div {
+        gap: 16px;
+        padding: 18px;
+    }
+
+}
+
+/* ==========================================
+   MOBILE RESPONSIVENESS
+========================================== */
+
+@media screen and (max-width: 480px) {
+
+    .calculator {
+        padding: 16px;
+    }
+
+    .container {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .header {
+        margin: 10px 6px;
+        padding-bottom: 10px;
+    }
+
+    .title {
+        font-size: 30px;
+    }
+
+    .input_div {
+        margin: 10px 6px;
+        min-height: 90px;
+    }
+
+    .input_div input {
+        min-height: 90px;
+        font-size: clamp(32px, 9vw, 42px);
+        padding: 20px;
+    }
+
+    .buttons_div {
+        margin: 10px 6px;
+
+        gap: 12px;
+        padding: 15px;
+
+        grid-template-rows: repeat(5, minmax(55px, 1fr));
+    }
+
+    .buttons_div div button {
+        font-size: clamp(22px, 6vw, 30px);
+        padding: 8px;
+    }
+
+    .buttons_div div .del,
+    .buttons_div div #reset {
+        font-size: clamp(17px, 4.5vw, 22px);
+    }
+
+    .theme-switch-container {
+        gap: 10px;
+    }
+
+}
+
+/* ==========================================
+   SMALL MOBILE
+========================================== */
+
+@media screen and (max-width: 350px) {
+
+    .calculator {
+        padding: 10px;
+    }
+
+    .header {
+        margin: 8px 4px;
+    }
+
+    .buttons_div {
+        gap: 9px;
+        padding: 12px;
+    }
+
+    .buttons_div div button {
+        font-size: 20px;
+    }
+
+    .buttons_div div .del,
+    .buttons_div div #reset {
+        font-size: 16px;
+    }
+
+    .input_div input {
+        font-size: 32px;
+        padding: 15px;
+    }
+
+}
+
+/* ==========================================
+   SHORT SCREEN SUPPORT
+========================================== */
+
+@media screen and (max-height: 650px) and (min-width: 481px) {
+
+    .calculator {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    .container {
+        max-width: 480px;
+    }
+
+    .buttons_div {
+        gap: 12px;
+        padding: 15px;
+        grid-template-rows: repeat(5, minmax(45px, 1fr));
+    }
+
+    .input_div,
+    .input_div input {
+        min-height: 75px;
+    }
+
+    .input_div input {
+        font-size: 38px;
+        padding: 15px;
+    }
+
 }
