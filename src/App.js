@@ -1,22 +1,29 @@
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import "./index.css";
 
-// =====================================================
+// ======================================================
 // CALCULATOR EXPRESSION ENGINE
-// =====================================================
+// ======================================================
 
 const calculateExpression = (expression) => {
-  const tokens = expression.match(
+  const cleanExpression = expression.replace(/\s/g, "");
+
+  const tokens = cleanExpression.match(
     /(?:\d+\.?\d*|\.\d+)|[+\-*/()%]/g
   );
 
-  if (!tokens || tokens.join("") !== expression.replace(/\s/g, "")) {
+  if (
+    !tokens ||
+    tokens.join("") !== cleanExpression ||
+    cleanExpression.length === 0
+  ) {
     throw new Error("Invalid expression");
   }
 
   let index = 0;
 
+  // Addition and subtraction
   const parseExpression = () => {
     let value = parseTerm();
 
@@ -38,36 +45,35 @@ const calculateExpression = (expression) => {
     return value;
   };
 
+  // Multiplication, division and modulus
   const parseTerm = () => {
     let value = parseFactor();
 
     while (index < tokens.length) {
       const operator = tokens[index];
 
-      if (
-        operator !== "*" &&
-        operator !== "/" &&
-        operator !== "%"
-      ) break;
+      if (!["*", "/", "%"].includes(operator)) break;
 
       index++;
 
       const right = parseFactor();
 
-      if (operator === "*") {
-        value *= right;
-      } else if (operator === "/") {
-        if (right === 0) throw new Error("Division by zero");
-        value /= right;
-      } else {
-        if (right === 0) throw new Error("Division by zero");
-        value %= right;
+      if (
+        (operator === "/" || operator === "%") &&
+        right === 0
+      ) {
+        throw new Error("Cannot divide by zero");
       }
+
+      if (operator === "*") value *= right;
+      if (operator === "/") value /= right;
+      if (operator === "%") value %= right;
     }
 
     return value;
   };
 
+  // Numbers, brackets and negative numbers
   const parseFactor = () => {
     const token = tokens[index];
 
@@ -91,11 +97,15 @@ const calculateExpression = (expression) => {
       }
 
       index++;
+
       return value;
     }
 
-    if (!token || !/^(?:\d+\.?\d*|\.\d+)$/.test(token)) {
-      throw new Error("Invalid expression");
+    if (
+      !token ||
+      !/^(?:\d+\.?\d*|\.\d+)$/.test(token)
+    ) {
+      throw new Error("Invalid number");
     }
 
     index++;
@@ -105,203 +115,217 @@ const calculateExpression = (expression) => {
 
   const result = parseExpression();
 
-  if (index !== tokens.length) {
-    throw new Error("Invalid expression");
-  }
-
-  if (!Number.isFinite(result)) {
-    throw new Error("Invalid result");
+  if (index !== tokens.length || !Number.isFinite(result)) {
+    throw new Error("Invalid calculation");
   }
 
   return Number(result.toPrecision(12)).toString();
 };
 
 
-// =====================================================
+// ======================================================
 // MAIN APP
-// =====================================================
+// ======================================================
 
 const App = () => {
 
-  // Theme state: 0 = Theme 1, 1 = Theme 2, 2 = Theme 3
+  // ====================================================
+  // STATES
+  // ====================================================
+
   const [position, setPosition] = useState(0);
 
-  // Calculator states
   const [input, setInput] = useState("");
-  const [result, setResult] = useState("");
   const [error, setError] = useState(false);
   const [calculated, setCalculated] = useState(false);
 
-  // =====================================================
+
+  // ====================================================
   // THEME SWITCH
-  // =====================================================
+  // ====================================================
 
   const handleToggle = () => {
     setPosition((prev) => (prev + 1) % 3);
   };
 
 
-  // =====================================================
-  // INPUT HANDLING
-  // =====================================================
+  // ====================================================
+  // INPUT HANDLER
+  // ====================================================
 
-  const handleInputs = (value) => {
+  const handleInputs = useCallback((value) => {
 
     setError(false);
 
     const operators = ["+", "-", "/", "x", "*"];
 
-    setInput((prev) => {
+    const newValue = value === "x" ? "*" : String(value);
 
-      let current = prev;
+    // Handle input after calculation
+    if (calculated) {
 
-      // Start a new calculation after pressing =
-      if (calculated) {
-        if (operators.includes(value)) {
-          setCalculated(false);
-        } else {
-          current = "";
-          setResult("");
-        }
+      if (operators.includes(newValue)) {
+        setInput((prev) => prev + newValue);
+      } else {
+        setInput(newValue === "." ? "0." : newValue);
       }
 
       setCalculated(false);
+      return;
+    }
 
-      // Convert x into multiplication
-      const newValue = value === "x" ? "*" : value;
+    setInput((prev) => {
 
-      // Prevent consecutive operators
+      if (prev.length >= 100) return prev;
+
+      const lastChar = prev.slice(-1);
+
+      // ----------------------------------------------
+      // OPERATORS
+      // ----------------------------------------------
+
       if (operators.includes(newValue)) {
 
-        if (!current) {
-          if (newValue === "-") return "-";
-          return current;
+        if (!prev) {
+          return newValue === "-" ? "-" : prev;
         }
-
-        const lastChar = current.slice(-1);
 
         if (operators.includes(lastChar)) {
 
           // Allow negative numbers after an operator
           if (
             newValue === "-" &&
-            lastChar !== "-"
+            ["+", "*", "/"].includes(lastChar)
           ) {
-            return current + newValue;
+            return prev + newValue;
           }
 
-          return current.slice(0, -1) + newValue;
+          // Replace the previous operator
+          return prev.slice(0, -1) + newValue;
         }
+
+        return prev + newValue;
       }
 
-      // Prevent multiple decimal points in one number
+      // ----------------------------------------------
+      // DECIMAL
+      // ----------------------------------------------
+
       if (newValue === ".") {
 
-        const lastNumber = current.split(/[+\-*/()%]/).pop();
+        const lastNumber = prev.split(/[+\-*/()%]/).pop();
 
-        if (lastNumber.includes(".")) return current;
+        if (lastNumber.includes(".")) return prev;
 
-        if (!lastNumber) return current + "0.";
-      }
-
-      // Prevent invalid input
-      if (newValue === ")") {
-        const openCount = (current.match(/\(/g) || []).length;
-        const closeCount = (current.match(/\)/g) || []).length;
-
-        if (openCount <= closeCount) return current;
-      }
-
-      if (newValue === "(") {
-        if (/[0-9)]$/.test(current)) {
-          return current + "*" + newValue;
+        if (lastNumber === "") {
+          return prev + "0.";
         }
+
+        return prev + ".";
       }
 
-      if (
-        current.length >= 100
-      ) return current;
+      // ----------------------------------------------
+      // NUMBERS
+      // ----------------------------------------------
 
-      return current + newValue;
+      return prev + newValue;
+
     });
 
-  };
+  }, [calculated]);
 
 
-  // =====================================================
-  // DELETE LAST CHARACTER
-  // =====================================================
+  // ====================================================
+  // DELETE
+  // ====================================================
 
-  const del = () => {
+  const del = useCallback(() => {
+
     setInput((prev) => prev.slice(0, -1));
-    setResult("");
+
     setError(false);
     setCalculated(false);
-  };
+
+  }, []);
 
 
-  // =====================================================
-  // RESET CALCULATOR
-  // =====================================================
+  // ====================================================
+  // RESET
+  // ====================================================
 
-  const reset = () => {
+  const reset = useCallback(() => {
+
     setInput("");
-    setResult("");
     setError(false);
     setCalculated(false);
-  };
+
+  }, []);
 
 
-  // =====================================================
-  // CALCULATION
-  // =====================================================
+  // ====================================================
+  // CALCULATE
+  // ====================================================
 
-  const calculate = () => {
+  const calculate = useCallback(() => {
 
     if (!input.trim()) return;
 
     try {
 
-      let expression = input.replace(/x/g, "*");
+      const expression = input.replace(/x/g, "*");
 
-      // Remove incomplete trailing operators
+      // Prevent incomplete expressions
       if (/[+\-*/.]$/.test(expression)) {
         throw new Error("Incomplete expression");
       }
 
       const answer = calculateExpression(expression);
 
-      setResult(answer);
       setInput(answer);
       setError(false);
       setCalculated(true);
 
     } catch (err) {
 
-      setResult("Error");
+      setInput("Error");
       setError(true);
       setCalculated(false);
 
     }
-  };
+
+  }, [input]);
 
 
-  // =====================================================
+  // ====================================================
   // KEYBOARD SUPPORT
-  // =====================================================
+  // ====================================================
 
   useEffect(() => {
 
     const handleKeyPress = (e) => {
 
+      // Ignore other input fields
+      if (
+        e.target.tagName === "INPUT" ||
+        e.target.tagName === "TEXTAREA"
+      ) {
+        return;
+      }
+
       const key = e.key;
 
-      if (/^[0-9.]$/.test(key)) {
+      if (/^[0-9]$/.test(key)) {
         handleInputs(key);
       }
 
-      else if (["+", "-", "/", "*", "(", ")", "%"].includes(key)) {
+      else if (
+        ["+", "-", "/", "*", "%"].includes(key)
+      ) {
         handleInputs(key);
+      }
+
+      else if (key === ".") {
+        handleInputs(".");
       }
 
       else if (key === "Enter" || key === "=") {
@@ -325,84 +349,123 @@ const App = () => {
       window.removeEventListener("keydown", handleKeyPress);
     };
 
-  }, [input, calculated]);
+  }, [handleInputs, calculate, del, reset]);
 
 
-  // =====================================================
-  // THEME COLORS
-  // =====================================================
+  // ====================================================
+  // THEMES
+  // ====================================================
 
   const themes = [
+
+    // THEME 1 - DARK BLUE
     {
       background: "hsl(222, 26%, 31%)",
       foreground: "white",
       panel: "hsl(223, 31%, 20%)",
       screen: "hsl(224, 36%, 15%)",
+
       button: "hsl(30, 25%, 89%)",
       buttonText: "hsl(221, 14%, 31%)",
       buttonShadow: "hsl(28, 16%, 65%)",
+
       special: "hsl(225, 21%, 49%)",
       specialShadow: "hsl(224, 28%, 35%)",
+
       equal: "hsl(6, 63%, 50%)",
-      equalShadow: "hsl(6, 70%, 34%)",
+      equalShadow: "hsl(6, 70%, 34%)"
     },
+
+    // THEME 2 - LIGHT
     {
       background: "hsl(0, 0%, 90%)",
       foreground: "hsl(60, 10%, 19%)",
       panel: "hsl(0, 5%, 81%)",
       screen: "white",
+
       button: "hsl(45, 7%, 89%)",
       buttonText: "hsl(60, 10%, 19%)",
       buttonShadow: "hsl(35, 11%, 61%)",
+
       special: "hsl(185, 42%, 37%)",
       specialShadow: "hsl(185, 58%, 25%)",
+
       equal: "hsl(25, 98%, 40%)",
-      equalShadow: "hsl(25, 99%, 27%)",
+      equalShadow: "hsl(25, 99%, 27%)"
     },
+
+    // THEME 3 - PURPLE
     {
       background: "hsl(268, 75%, 9%)",
       foreground: "hsl(52, 100%, 62%)",
       panel: "hsl(268, 71%, 12%)",
       screen: "hsl(268, 71%, 12%)",
+
       button: "hsl(268, 47%, 21%)",
       buttonText: "hsl(52, 100%, 62%)",
       buttonShadow: "hsl(290, 70%, 36%)",
+
       special: "hsl(281, 89%, 26%)",
       specialShadow: "hsl(285, 91%, 52%)",
+
       equal: "hsl(176, 100%, 44%)",
-      equalShadow: "hsl(177, 92%, 70%)",
-    },
+      equalShadow: "hsl(177, 92%, 70%)"
+    }
+
   ];
 
   const theme = themes[position];
 
 
-  // =====================================================
-  // BUTTON COMPONENT
-  // =====================================================
+  // ====================================================
+  // BUTTON STYLES
+  // ====================================================
 
   const buttonStyle = {
     backgroundColor: theme.button,
     color: theme.buttonText,
-    boxShadow: `inset 0px -4px 1px ${theme.buttonShadow}`,
+    boxShadow: `inset 0px -4px 1px ${theme.buttonShadow}`
   };
 
   const specialStyle = {
     backgroundColor: theme.special,
     color: "white",
-    boxShadow: `inset 0px -4px 1px ${theme.specialShadow}`,
+    boxShadow: `inset 0px -4px 1px ${theme.specialShadow}`
   };
 
   const equalStyle = {
     backgroundColor: theme.equal,
-    color: position === 2 ? "hsl(198, 20%, 13%)" : "white",
-    boxShadow: `inset 0px -4px 1px ${theme.equalShadow}`,
+    color: position === 2
+      ? "hsl(198, 20%, 13%)"
+      : "white",
+    boxShadow: `inset 0px -4px 1px ${theme.equalShadow}`
   };
 
 
-  // =====================================================
-  // JSX
-  // =====================================================
+  // ====================================================
+  // BUTTON HELPER
+  // ====================================================
+
+  const renderButton = (label, value = label, style = buttonStyle) => (
+
+    <div key={label}>
+
+      <button
+        type="button"
+        style={style}
+        onClick={() => handleInputs(value)}
+      >
+        {label}
+      </button>
+
+    </div>
+
+  );
+
+
+  // ====================================================
+  // UI
+  // ====================================================
 
   return (
 
@@ -412,6 +475,7 @@ const App = () => {
         backgroundColor: theme.background,
         color: theme.foreground,
         minHeight: "100vh",
+        transition: "background-color 0.3s ease"
       }}
     >
 
@@ -428,7 +492,7 @@ const App = () => {
           <div className="theme-switch-container">
 
             <label className="label">
-              Theme
+              THEME
             </label>
 
             <div className="switch">
@@ -442,14 +506,25 @@ const App = () => {
               <div
                 className="toggle-track"
                 onClick={handleToggle}
-                style={{ backgroundColor: theme.panel }}
+                role="button"
+                tabIndex={0}
+                aria-label="Change calculator theme"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleToggle();
+                  }
+                }}
+                style={{
+                  backgroundColor: theme.panel
+                }}
               >
 
                 <div
                   className="toggle-circle"
                   style={{
                     left: `${2 + position * 25}px`,
-                    backgroundColor: theme.equal,
+                    backgroundColor: theme.equal
                   }}
                 />
 
@@ -467,24 +542,9 @@ const App = () => {
         <div
           className="input_div"
           style={{
-            backgroundColor: theme.screen,
-            borderRadius: "10px",
-            padding: "10px",
+            backgroundColor: theme.screen
           }}
         >
-
-          <div
-            style={{
-              textAlign: "right",
-              color: theme.foreground,
-              opacity: 0.6,
-              fontSize: "14px",
-              minHeight: "20px",
-              overflow: "hidden",
-            }}
-          >
-            {error ? "Invalid calculation" : calculated ? "RESULT" : ""}
-          </div>
 
           <input
             type="text"
@@ -498,117 +558,90 @@ const App = () => {
               width: "100%",
               border: "none",
               outline: "none",
-              textAlign: "right",
-              fontSize: "32px",
+              textAlign: "right"
             }}
           />
 
         </div>
 
 
-        {/* BUTTONS */}
+        {/* BUTTON PANEL */}
 
         <div
           className="buttons_div"
-          style={{ backgroundColor: theme.panel }}
+          style={{
+            backgroundColor: theme.panel
+          }}
         >
 
           {/* ROW 1 */}
 
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("7")}>7</button>
-          </div>
+          {renderButton("7")}
+          {renderButton("8")}
+          {renderButton("9")}
 
           <div>
-            <button style={buttonStyle} onClick={() => handleInputs("8")}>8</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("9")}>9</button>
-          </div>
-
-          <div>
-            <button className="del" style={specialStyle} onClick={del}>DEL</button>
+            <button
+              type="button"
+              className="del"
+              style={specialStyle}
+              onClick={del}
+            >
+              DEL
+            </button>
           </div>
 
 
           {/* ROW 2 */}
 
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("4")}>4</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("5")}>5</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("6")}>6</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("+")}>+</button>
-          </div>
+          {renderButton("4")}
+          {renderButton("5")}
+          {renderButton("6")}
+          {renderButton("+")}
 
 
           {/* ROW 3 */}
 
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("1")}>1</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("2")}>2</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("3")}>3</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("-")}>-</button>
-          </div>
+          {renderButton("1")}
+          {renderButton("2")}
+          {renderButton("3")}
+          {renderButton("-")}
 
 
           {/* ROW 4 */}
 
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs(".")}>.</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("0")}>0</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("/")}>/</button>
-          </div>
-
-          <div>
-            <button style={buttonStyle} onClick={() => handleInputs("x")}>x</button>
-          </div>
+          {renderButton(".")}
+          {renderButton("0")}
+          {renderButton("/")}
+          {renderButton("x", "x")}
 
 
           {/* ROW 5 */}
 
           <div className="reset">
+
             <button
+              type="button"
               id="reset"
               style={specialStyle}
               onClick={reset}
             >
               RESET
             </button>
+
           </div>
 
           <div className="equal">
+
             <button
+              type="button"
               id="equal"
               style={equalStyle}
               onClick={calculate}
             >
               =
             </button>
+
           </div>
 
         </div>
