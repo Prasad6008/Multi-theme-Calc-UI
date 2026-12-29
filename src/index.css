@@ -460,3 +460,11 @@ body {
     }
 
 }
+
+/* Theme 2 - Text Colors */
+
+.theme-2 .title,
+.theme-2 .label,
+.theme-2 .numbers {
+    color: hsl(60, 10%, 19%);
+}
